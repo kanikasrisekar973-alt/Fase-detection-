@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Face Detection System</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg,#080d20,#182b4d);
+    color: white;
+    min-height: 100vh;
+}
+
+header {
+    text-align: center;
+    padding: 35px 15px;
+    background: #101b35;
+    border-bottom: 2px solid #00d9ff;
+}
+
+header h1 {
+    color: #00d9ff;
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+header p {
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 950px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.upload-box {
+    background: #1c2c4b;
+    border: 2px dashed #00d9ff;
+    border-radius: 18px;
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.upload-box h2 {
+    color: #00d9ff;
+    margin-bottom: 15px;
+}
+
+.upload-box p {
+    margin-bottom: 25px;
+    color: #cbd5e1;
+}
+
+input[type=file] {
+    display: none;
+}
+
+.choose-btn {
+    display: inline-block;
+    background: #00d9ff;
+    color: #06152b;
+    padding: 14px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.preview {
+    display: none;
+    margin: 25px auto;
+    max-width: 350px;
+}
+
+.preview img {
+    width: 100%;
+    border-radius: 12px;
+}
+
+.detect-btn, .download-btn {
+    border: none;
+    padding: 14px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.detect-btn {
+    background: #00d9ff;
+    color: #06152b;
+}
+
+.download-btn {
+    display: inline-block;
+    background: #00e69a;
+    color: #06152b;
+    text-decoration: none;
+}
+
+.detect-btn:hover, .choose-btn:hover {
+    background: #7aeaff;
+}
+
+.result {
+    background: #1c2c4b;
+    padding: 25px;
+    margin-top: 30px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.result h2 {
+    color: #00d9ff;
+    margin-bottom: 15px;
+}
+
+.result img {
+    max-width: 100%;
+    max-height: 500px;
+    border-radius: 12px;
+}
+
+.count {
+    color: #00ff99;
+    font-size: 45px;
+    font-weight: bold;
+    margin: 15px;
+}
+
+.error {
+    color: #ff8b8b;
+    margin-top: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #aabbd2;
+}
+
+@media(max-width:600px) {
+    header h1 {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>📸 AI FACE DETECTION</h1>
+    <p>Smart Face Detection Using Python and Artificial Intelligence</p>
+</header>
+
+<div class="container">
+
+    <div class="upload-box">
+
+        <h2>Upload Your Photo</h2>
+
+        <p>Select any JPG, JPEG or PNG photo</p>
+
+        <form method="POST"
+              enctype="multipart/form-data">
+
+            <label for="photo" class="choose-btn">
+                📁 Choose Image
+            </label>
+
+            <input type="file"
+                   id="photo"
+                   name="photo"
+                   accept=".jpg,.jpeg,.png"
+                   required>
+
+            <div class="preview" id="preview">
+                <h3>Image Preview</h3>
+                <img id="previewImage" alt="Selected photo">
+            </div>
+
+            <button type="submit" class="detect-btn">
+                🔍 Detect Faces
+            </button>
+
+        </form>
+
+    </div>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if result_image is not none %}
+
+    <div class="result">
+
+        <h2>Detection Result</h2>
+
+        <img
+          id="resultImage"
+          src="data:image/jpeg;base64,{{ result_image }}"
+          alt="Detected faces"
+        >
+
+        <div class="count">
+            {{ face_count }}
+        </div>
+
+        <p>Total Faces Detected</p>
+
+        <a
+          class="download-btn"
+          id="download"
+          href="data:image/jpeg;base64,{{ result_image }}"
+          download="face-detection-result.jpg">
+          ⬇ Download Result
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<footer>
+    AI Face Detection Mini Project<br>
+    Developed using Python, Flask and OpenCV
+</footer>
+
+<script>
+const photo = document.getElementById("photo");
+
+photo.addEventListener("change", function() {
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    const allowed = ["image/jpeg", "image/png"];
+
+    if (!allowed.includes(file.type)) {
+        alert("Please select a JPG or PNG image.");
+        this.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        document.getElementById("previewImage").src =
+            e.target.result;
+
+        document.getElementById("preview").style.display =
+            "block";
+    };
+
+    reader.readAsDataURL(file);
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Detection System</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            background: #e6f0ff;
+            font-family: Arial;
+        }
+
+        h1 {
+            color: darkblue;
+        }
+
+        video {
+            width: 500px;
+            border: 3px solid blue;
+            border-radius: 10px;
+        }
+
+        #result {
+            color: green;
+            font-size: 22px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Face Detection System</h1>
+    <p>Click the button to start face detection.</p>
+
+    <button onclick="startCamera()">Start Camera</button>
+
+    <br><br>
+
+    <video id="video" autoplay muted playsinline></video>
+
+    <h2 id="result">Waiting for camera...</h2>
+
+    <script>
+
+    const video = document.getElementById("video");
+
+    async function startCamera() {
+
+        try {
+            await faceapi.nets.tinyFaceDetector.loadFromUri(
+                "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/"
+            );
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: true
+            });
+
+            video.srcObject = stream;
+
+            document.getElementById("result").innerHTML =
+                "Camera Started!";
+
+            video.onplaying = () => {
+                detectFace();
+            };
+
+        } catch (error) {
+            document.getElementById("result").innerHTML =
+                "Camera or model loading failed!";
+        }
+    }
+
+    async function detectFace() {
+
+        const result = await faceapi.detectAllFaces(
+            video,
+            new faceapi.TinyFaceDetectorOptions()
+        );
+
+        if (result.length > 0) {
+            document.getElementById("result").innerHTML =
+                "Face Detected!";
+        } else {
+            document.getElementById("result").innerHTML =
+                "No Face Detected!";
+        }
+
+        setTimeout(detectFace, 500);
+    }
+
+    </script>
+
+</body>
+</html>

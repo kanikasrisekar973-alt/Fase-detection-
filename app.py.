@@ -1,174 +1,98 @@
-import streamlit as st
+from flask import Flask, render_template, request
 import cv2
 import numpy as np
+import base64
 
-# Page settings
-st.set_page_config(
-    page_title="AI Face Detection",
-    page_icon="📸",
-    layout="wide"
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+
+# Load AI face detection model
+face_cascade = cv2.CascadeClassifier(
+    cv2.data.haarcascades +
+    "haarcascade_frontalface_default.xml"
 )
 
-# Website design
-st.markdown("""
-<style>
-.stApp {
-    background: linear-gradient(135deg, #10172a, #202b45);
-    color: white;
-}
-.main-title {
-    text-align: center;
-    font-size: 42px;
-    font-weight: bold;
-    color: #60d5ff;
-}
-.subtitle {
-    text-align: center;
-    color: #d0d9e8;
-    font-size: 17px;
-}
-.upload-box {
-    background-color: #263650;
-    padding: 25px;
-    border-radius: 15px;
-    text-align: center;
-}
-</style>
-""", unsafe_allow_html=True)
+@app.route("/", methods=["GET", "POST"])
+def home():
 
-# Website heading
-st.markdown(
-    '<div class="main-title">AI FACE DETECTION SYSTEM</div>',
-    unsafe_allow_html=True
-)
+    result_image = None
+    face_count = None
+    error = None
 
-st.markdown(
-    '<div class="subtitle">Upload your photo and detect faces using Artificial Intelligence</div>',
-    unsafe_allow_html=True
-)
+    if request.method == "POST":
 
-st.write("")
-st.write("")
+        file = request.files.get("photo")
 
-# Upload image
-st.markdown("### 📸 Upload Your Photo")
+        if not file or file.filename == "":
+            error = "Please select an image!"
 
-uploaded_file = st.file_uploader(
-    "Choose an image",
-    type=["jpg", "jpeg", "png"]
-)
+        else:
+            try:
+                data = np.frombuffer(
+                    file.read(), np.uint8
+                )
 
-if uploaded_file is not None:
+                image = cv2.imdecode(
+                    data, cv2.IMREAD_COLOR
+                )
 
-    # Read image
-    file_bytes = np.asarray(
-        bytearray(uploaded_file.read()),
-        dtype=np.uint8
+                if image is None:
+                    raise ValueError("Invalid image")
+
+                gray = cv2.cvtColor(
+                    image, cv2.COLOR_BGR2GRAY
+                )
+
+                faces = face_cascade.detectMultiScale(
+                    gray,
+                    scaleFactor=1.1,
+                    minNeighbors=5,
+                    minSize=(30, 30)
+                )
+
+                face_count = len(faces)
+
+                for x, y, w, h in faces:
+
+                    cv2.rectangle(
+                        image,
+                        (x, y),
+                        (x+w, y+h),
+                        (0, 255, 0),
+                        3
+                    )
+
+                    cv2.putText(
+                        image,
+                        "Face Detected",
+                        (x, max(y-10, 20)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.7,
+                        (0, 255, 0),
+                        2
+                    )
+
+                success, buffer = cv2.imencode(
+                    ".jpg", image
+                )
+
+                if not success:
+                    raise ValueError("Image conversion failed")
+
+                result_image = base64.b64encode(
+                    buffer
+                ).decode("utf-8")
+
+            except Exception:
+                error = "Unable to process this image. Try another photo."
+
+    return render_template(
+        "index.html",
+        result_image=result_image,
+        face_count=face_count,
+        error=error
     )
 
-    image = cv2.imdecode(
-        file_bytes,
-        cv2.IMREAD_COLOR
-    )
 
-    if image is None:
-        st.error("Unable to read this image.")
-        st.stop()
-
-    # Load face detection model
-    face_cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades +
-        "haarcascade_frontalface_default.xml"
-    )
-
-    # Convert to grayscale
-    gray = cv2.cvtColor(
-        image,
-        cv2.COLOR_BGR2GRAY
-    )
-
-    # Detect faces
-    faces = face_cascade.detectMultiScale(
-        gray,
-        scaleFactor=1.1,
-        minNeighbors=5,
-        minSize=(30, 30)
-    )
-
-    # Draw rectangles
-    for (x, y, w, h) in faces:
-        cv2.rectangle(
-            image,
-            (x, y),
-            (x + w, y + h),
-            (0, 255, 0),
-            3
-        )
-
-        cv2.putText(
-            image,
-            "Face Detected",
-            (x, max(y - 10, 20)),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.7,
-            (0, 255, 0),
-            2
-        )
-
-    # Convert image for display
-    result = cv2.cvtColor(
-        image,
-        cv2.COLOR_BGR2RGB
-    )
-
-    st.write("")
-
-    # Display results
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.markdown("### Original Image")
-        st.image(
-            cv2.cvtColor(
-                cv2.imdecode(file_bytes, cv2.IMREAD_COLOR),
-                cv2.COLOR_BGR2RGB
-            ),
-            use_container_width=True
-        )
-
-    with col2:
-        st.markdown("### Detected Image")
-        st.image(
-            result,
-            use_container_width=True
-        )
-
-    # Face count
-    st.write("")
-    st.markdown("### Detection Result")
-
-    st.success(
-        f"Total Faces Detected: {len(faces)}"
-    )
-
-    # Download image
-    success, encoded_image = cv2.imencode(
-        ".jpg", image
-    )
-
-    if success:
-        st.download_button(
-            label="⬇ Download Detected Image",
-            data=encoded_image.tobytes(),
-            file_name="face_detection_result.jpg",
-            mime="image/jpeg"
-        )
-
-else:
-    st.info("Please upload a photo to start face detection.")
-
-st.write("---")
-st.markdown(
-    "<center>AI Face Detection Mini Project | Python + OpenCV</center>",
-    unsafe_allow_html=True
-)
+if __name__ == "__main__":
+    app.run()
